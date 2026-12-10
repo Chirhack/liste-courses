@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2f6b4f">
+<title>Aliments conseillés</title>
+<style>
+  :root {
+    --bg: #f5f4ef;
+    --card: #ffffff;
+    --text: #1f2522;
+    --muted: #66706a;
+    --line: #e2e1da;
+    --accent: #2f6b4f;
+    --accent-soft: #e3efe8;
+    --warn: #9a6700;
+    --warn-soft: #fdf3dc;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141815;
+      --card: #1e2420;
+      --text: #eef1ee;
+      --muted: #9aa59e;
+      --line: #313a34;
+      --accent: #6cc196;
+      --accent-soft: #24352b;
+      --warn: #f2c14e;
+      --warn-soft: #3a3120;
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 17px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 560px; margin: 0 auto; padding: 20px 16px 48px; }
+  a { color: var(--accent); }
+  .nav { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 12px; font-size: .95rem; }
+  .nav a { text-decoration: none; }
+  h1 { font-size: 1.5rem; margin: 0; }
+  .sub { color: var(--muted); margin: 2px 0 12px; font-size: .95rem; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+  .tag { display: inline-flex; align-items: center; padding: 2px 10px; border-radius: 999px; font-weight: 600; font-size: .8rem; white-space: nowrap; }
+  .tag.ok { background: var(--accent-soft); color: var(--accent); }
+  .tag.mod { background: var(--warn-soft); color: var(--warn); }
+
+  .search { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 10px 0; }
+  .search input {
+    width: 100%; min-height: 48px; padding: 10px 14px;
+    font: inherit; color: var(--text);
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+  }
+
+  h2 {
+    font-size: .8rem; letter-spacing: .06em; text-transform: uppercase;
+    color: var(--muted); margin: 20px 0 8px;
+  }
+  ul { list-style: none; margin: 0; padding: 0; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  li { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border-top: 1px solid var(--line); }
+  li.first { border-top: 0; }
+  li .tag { flex: none; margin-top: 2px; }
+  .tip { margin: 8px 2px 0; color: var(--muted); font-size: .9rem; }
+  .tip b { color: var(--accent); }
+
+  .rule { margin-top: 24px; background: var(--accent-soft); border-radius: 12px; padding: 14px; }
+  .rule p { margin: 0; }
+  .empty { color: var(--muted); text-align: center; padding: 24px 0; display: none; }
+</style>
+</head>
+<body>
+<main>
+  <div class="nav">
+    <a href="./">← Liste de courses</a>
+    <a href="a-eviter.html">À éviter →</a>
+  </div>
+  <h1>Aliments conseillés</h1>
+  <p class="sub">Ce que tu peux manger avec un cholestérol élevé</p>
+
+  <div class="legend">
+    <span class="tag ok">✓ Tous les jours</span>
+    <span class="tag mod">~ Avec modération</span>
+  </div>
+
+  <div class="search">
+    <input id="q" type="search" placeholder="Chercher un aliment (ex. saumon)" aria-label="Chercher un aliment">
+  </div>
+
+  <div id="list"></div>
+  <p class="empty" id="empty">Rien trouvé. Regarde aussi la page « À éviter ».</p>
+
+  <div class="rule">
+    <p><b>Une assiette idéale :</b> la moitié de légumes, un quart de protéines maigres (poisson, poulet, légumineuses), un quart de féculents complets, et un filet d'huile d'olive.</p>
+  </div>
+</main>
+
+<script>
+  var CATEGORIES = [
+    { titre: "Légumes", articles: [
+      ["ok", "Tous les légumes frais ou surgelés : courgette, carotte, brocoli, épinards, poivron, tomate, concombre, chou, haricots verts, poireau, aubergine, champignons…"],
+      ["ok", "Salades : laitue, roquette, mâche, chou rouge"],
+      ["ok", "Soupes de légumes maison, ou du commerce sans crème"],
+      ["ok", "Ail, oignon, échalote (l'ail est même bénéfique)"]
+    ], tip: "à volonté, cuits vapeur, au four ou à la poêle avec un peu d'huile d'olive" },
+    { titre: "Fruits", articles: [
+      ["ok", "Pommes et poires (riches en pectine, qui fait baisser le LDL)"],
+      ["ok", "Agrumes : orange, clémentine, pamplemousse, citron"],
+      ["ok", "Fruits rouges, kiwi, banane, raisin, mangue, ananas"],
+      ["ok", "Fruits surgelés nature, compote sans sucre ajouté"],
+      ["mod", "Avocat : bonnes graisses, mais calorique (½ par jour)"],
+      ["mod", "Fruits secs : dattes, abricots, raisins secs (une petite poignée)"]
+    ], tip: "2 à 3 fruits par jour, plutôt entiers qu'en jus" },
+    { titre: "Légumineuses", articles: [
+      ["ok", "Lentilles vertes, corail, béluga"],
+      ["ok", "Pois chiches, haricots rouges, haricots blancs, flageolets"],
+      ["ok", "Fèves, pois cassés, edamame"],
+      ["mod", "Houmous : environ 2 c. à soupe par repas"]
+    ], tip: "les fibres font baisser le LDL : vise 3 à 4 fois par semaine" },
+    { titre: "Féculents et céréales", articles: [
+      ["ok", "Flocons d'avoine nature (le top pour le cholestérol)"],
+      ["ok", "Pain complet, pain de seigle, pain aux céréales"],
+      ["ok", "Riz complet ou basmati, quinoa, boulgour, sarrasin"],
+      ["ok", "Pâtes, de préférence complètes ; orzo"],
+      ["ok", "Pommes de terre vapeur ou au four, patate douce"],
+      ["mod", "Pain blanc, riz blanc, pâtes blanches : ça passe, mais moins de fibres"]
+    ], tip: "un poing de féculents par repas" },
+    { titre: "Poissons et fruits de mer", articles: [
+      ["ok", "Poissons gras (oméga-3) : saumon, truite, sardines, maquereau, hareng"],
+      ["ok", "Poissons blancs : cabillaud, colin, merlu, lieu, sole"],
+      ["ok", "Thon et sardines en boîte, au naturel ou à l'huile d'olive égouttée"],
+      ["mod", "Saumon et truite fumés (très salés)"],
+      ["mod", "Crevettes, moules, calamars, poulpe (grillés, pas frits)"]
+    ], tip: "poisson 2 fois par semaine, dont 1 poisson gras" },
+    { titre: "Viandes et œufs", articles: [
+      ["ok", "Poulet et dinde sans la peau : filet, escalope, blanc"],
+      ["ok", "Jambon blanc découenné, blanc de dinde"],
+      ["ok", "Lapin"],
+      ["mod", "Bœuf maigre : steak haché 5 %, rumsteck, bavette, filet (1 à 2 fois par semaine)"],
+      ["mod", "Porc maigre : filet mignon, côte dégraissée"],
+      ["mod", "Saucisse de volaille, Knacki allégée (de temps en temps)"],
+      ["mod", "Œufs : jusqu'à 6 à 7 par semaine"]
+    ], tip: "grillé, au four ou à la poêle sans beurre" },
+    { titre: "Produits laitiers", articles: [
+      ["ok", "Fromage blanc 0 à 3 %, faisselle, skyr"],
+      ["ok", "Yaourt nature 0 %, yaourt aux fruits 0 %"],
+      ["ok", "Lait demi-écrémé ou écrémé, boisson soja ou avoine nature"],
+      ["ok", "Cottage cheese"],
+      ["mod", "Ricotta, mozzarella light, chèvre frais"],
+      ["mod", "St Môret Ligne & Plaisir, Vache qui rit Light, Philadelphia Léger"],
+      ["mod", "Feta, comté, emmental, parmesan : 30 g maximum par jour"]
+    ], tip: "astuce : fromage blanc 0 % + ail + ciboulette = faux Boursin sans gras" },
+    { titre: "Matières grasses", articles: [
+      ["ok", "Huile d'olive (cuisson et assaisonnement)"],
+      ["ok", "Huile de colza, huile de noix (assaisonnement)"],
+      ["mod", "Margarine tartinable aux stérols végétaux (type ProActiv)"],
+      ["mod", "Crème légère 4 à 8 %, en petite quantité"]
+    ], tip: "environ 2 à 3 c. à soupe d'huile par jour en tout" },
+    { titre: "Oléagineux et graines", articles: [
+      ["ok", "Noix, amandes, noisettes, pistaches nature (non salées)"],
+      ["ok", "Graines de lin moulues, chia, courge, tournesol, sésame"],
+      ["mod", "Beurre de cacahuète 100 % (sans huile de palme), 1 c. à soupe"]
+    ], tip: "une poignée (≈ 30 g) par jour : ça aide à faire baisser le LDL" },
+    { titre: "Desserts et en-cas", articles: [
+      ["ok", "Fruits frais, salade de fruits, compote sans sucre ajouté"],
+      ["ok", "Yaourt ou fromage blanc 0 % avec miel, vanille ou cannelle"],
+      ["ok", "Pomme au four à la cannelle"],
+      ["mod", "Chocolat noir 70 % et plus : 2 carrés"],
+      ["mod", "Sorbet (sans crème)"],
+      ["mod", "Miel, confiture : une cuillère"]
+    ], tip: "envie de sucré le soir : yaourt 0 % + fruit, ou 2 carrés de chocolat noir" },
+    { titre: "Boissons", articles: [
+      ["ok", "Eau, eau pétillante, eau avec du citron"],
+      ["ok", "Café (filtre ou expresso), thé vert ou noir, tisanes"],
+      ["mod", "Jus de fruits 100 % : un petit verre"],
+      ["mod", "Vin rouge : un verre de temps en temps, pas tous les jours"]
+    ], tip: "1,5 L d'eau par jour" },
+    { titre: "Assaisonnements", articles: [
+      ["ok", "Herbes fraîches ou sèches, épices, curry, curcuma, paprika, cumin"],
+      ["ok", "Citron, vinaigre, moutarde"],
+      ["ok", "Tzatziki, raita (sauces au yaourt)"],
+      ["mod", "Sauce soja, harissa, ketchup (sel ou sucre)"]
+    ], tip: "les épices remplacent le beurre et la crème pour le goût" },
+    { titre: "Sur Deliveroo (Grenoble)", articles: [
+      ["ok", "Bowl Koto Poulet, sans feta : GAIA Gambetta"],
+      ["ok", "Pho au bœuf : O Pot Au Pho"],
+      ["ok", "Bowl Daal de lentilles : Bowlywood"],
+      ["ok", "Soupe de lentilles : Mendo Mekan"],
+      ["ok", "Soupe de nouilles crevettes : Wukong lamian"],
+      ["ok", "Taouk Bowl : Mr Baba Ganoush"],
+      ["mod", "Chicken tikka (Chicken Grill) + raita + chapati : Indian Tiger"],
+      ["mod", "Salade grecque + houmous + pita : Le Syrtos Restaurant"],
+      ["mod", "Sushis saumon-avocat sans cheese ni crispy : Côté Sushi"]
+    ], tip: "vérifie les horaires avant de commander" }
+  ];
+
+  var liste = document.getElementById("list");
+  var LIBELLES = { ok: "✓ Oui", mod: "~ Modéré" };
+
+  CATEGORIES.forEach(function (cat) {
+    var bloc = document.createElement("section");
+    var h = document.createElement("h2");
+    h.textContent = cat.titre;
+    bloc.appendChild(h);
+
+    var ul = document.createElement("ul");
+    cat.articles.forEach(function (a) {
+      var li = document.createElement("li");
+      var tag = document.createElement("span");
+      tag.className = "tag " + a[0];
+      tag.textContent = LIBELLES[a[0]];
+      var txt = document.createElement("span");
+      txt.textContent = a[1];
+      li.appendChild(tag);
+      li.appendChild(txt);
+      ul.appendChild(li);
+    });
+    bloc.appendChild(ul);
+
+    var p = document.createElement("p");
+    p.className = "tip";
+    var b = document.createElement("b");
+    b.textContent = "Repère : ";
+    p.appendChild(b);
+    p.appendChild(document.createTextNode(cat.tip));
+    bloc.appendChild(p);
+
+    liste.appendChild(bloc);
+  });
+
+  function sansAccents(s) {
+    return s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  }
+
+  function majBordures(ul) {
+    var premier = true;
+    ul.querySelectorAll("li").forEach(function (li) {
+      li.classList.remove("first");
+      if (li.style.display !== "none" && premier) { li.classList.add("first"); premier = false; }
+    });
+  }
+  document.querySelectorAll("#list ul").forEach(majBordures);
+
+  document.getElementById("q").addEventListener("input", function (e) {
+    var q = sansAccents(e.target.value.trim());
+    var visibles = 0;
+    document.querySelectorAll("#list section").forEach(function (bloc) {
+      var n = 0;
+      bloc.querySelectorAll("li").forEach(function (li) {
+        var ok = !q || sansAccents(li.textContent).indexOf(q) !== -1;
+        li.style.display = ok ? "" : "none";
+        if (ok) n++;
+      });
+      majBordures(bloc.querySelector("ul"));
+      bloc.style.display = n ? "" : "none";
+      visibles += n;
+    });
+    document.getElementById("empty").style.display = visibles ? "none" : "block";
+  });
+</script>
+</body>
+</html>
