@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2f6b4f">
+<title>Aliments à éviter</title>
+<style>
+  :root {
+    --bg: #f5f4ef;
+    --card: #ffffff;
+    --text: #1f2522;
+    --muted: #66706a;
+    --line: #e2e1da;
+    --accent: #2f6b4f;
+    --accent-soft: #e3efe8;
+    --no: #b3261e;
+    --no-soft: #fbe9e7;
+    --warn: #9a6700;
+    --warn-soft: #fdf3dc;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141815;
+      --card: #1e2420;
+      --text: #eef1ee;
+      --muted: #9aa59e;
+      --line: #313a34;
+      --accent: #6cc196;
+      --accent-soft: #24352b;
+      --no: #ff8a80;
+      --no-soft: #3a2220;
+      --warn: #f2c14e;
+      --warn-soft: #3a3120;
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 17px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 560px; margin: 0 auto; padding: 20px 16px 48px; }
+  a { color: var(--accent); }
+  .back { display: inline-block; margin-bottom: 12px; font-size: .95rem; text-decoration: none; }
+  h1 { font-size: 1.5rem; margin: 0; }
+  .sub { color: var(--muted); margin: 2px 0 12px; font-size: .95rem; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; font-size: .88rem; }
+  .tag { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: 999px; font-weight: 600; font-size: .8rem; }
+  .tag.no { background: var(--no-soft); color: var(--no); }
+  .tag.warn { background: var(--warn-soft); color: var(--warn); }
+
+  .search { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 10px 0; }
+  .search input {
+    width: 100%; min-height: 48px; padding: 10px 14px;
+    font: inherit; color: var(--text);
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+  }
+
+  h2 {
+    font-size: .8rem; letter-spacing: .06em; text-transform: uppercase;
+    color: var(--muted); margin: 20px 0 8px;
+  }
+  ul { list-style: none; margin: 0; padding: 0; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  li { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; }
+  li + li { border-top: 1px solid var(--line); }
+  li .tag { flex: none; margin-top: 2px; }
+  .instead { margin: 8px 2px 0; color: var(--muted); font-size: .9rem; }
+  .instead b { color: var(--accent); }
+
+  .rule { margin-top: 24px; background: var(--accent-soft); border-radius: 12px; padding: 14px; }
+  .rule p { margin: 0; }
+  .empty { color: var(--muted); text-align: center; padding: 24px 0; display: none; }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="./">← Liste de courses</a>
+  <h1>Aliments à éviter</h1>
+  <p class="sub">Pour faire baisser le cholestérol</p>
+
+  <div class="legend">
+    <span class="tag no">✕ À éviter</span>
+    <span class="tag warn">! De temps en temps</span>
+  </div>
+
+  <div class="search">
+    <input id="q" type="search" placeholder="Chercher un aliment (ex. saucisse)" aria-label="Chercher un aliment">
+  </div>
+
+  <div id="list"></div>
+  <p class="empty" id="empty">Rien trouvé. Si ce n'est pas dans la liste, c'est probablement OK.</p>
+
+  <div class="rule">
+    <p><b>La règle simple :</b> évite ce qui est frit, crémeux, fromager, la charcuterie et le beurre. Choisis grillé, vapeur ou à l'huile d'olive, avec des légumes, des légumineuses et du poisson.</p>
+  </div>
+</main>
+
+<script>
+  var CATEGORIES = [
+    { titre: "Viandes et charcuterie", articles: [
+      ["no", "Saucisses : Toulouse, Morteau, Montbéliard, merguez, chipolatas, Knacki, saucisson"],
+      ["no", "Lardons, bacon, poitrine de porc"],
+      ["no", "Pâtés, rillettes, terrines, foie gras, boudin"],
+      ["no", "Chorizo, salami, mortadelle"],
+      ["no", "Viandes grasses : côte de porc grasse, agneau gras, entrecôte persillée, steak haché 15-20 %"],
+      ["no", "Abats : cervelle, rognons, foie"],
+      ["warn", "Jambon cru, steak haché 5 %, gyros, kebab"]
+    ], aLaPlace: "poulet, dinde, saucisse de volaille, jambon blanc découenné, poisson" },
+    { titre: "Produits laitiers", articles: [
+      ["no", "Beurre, crème fraîche entière, crème liquide entière"],
+      ["no", "Fromages gras : Boursin, St Môret classique, Kiri, Philadelphia Original, brie, camembert, munster, roquefort, raclette, mascarpone, burrata"],
+      ["no", "Lait entier en grande quantité, yaourt grec entier, crèmes desserts"],
+      ["warn", "Comté, emmental, parmesan, feta, mozzarella, chèvre (30 g max par jour)"]
+    ], aLaPlace: "fromage blanc ou skyr 0 %, St Môret Ligne & Plaisir, Vache qui rit Light, Philadelphia Léger" },
+    { titre: "Matières grasses", articles: [
+      ["no", "Beurre, saindoux, graisse de canard ou d'oie"],
+      ["no", "Huile de palme, huile de coco"],
+      ["no", "Ghee (beurre clarifié indien)"],
+      ["no", "Margarines dures"]
+    ], aLaPlace: "huile d'olive, huile de colza" },
+    { titre: "Fritures et plats préparés", articles: [
+      ["no", "Frites, chips, nuggets, tenders, poulet frit, cordons bleus"],
+      ["no", "Nems, samoussas, beignets, tempura, falafels frits"],
+      ["no", "Pizzas fromage, crème ou charcuterie ; quiches ; tartes salées"],
+      ["no", "Lasagnes, gratins, tartiflette, raclette, fondue"],
+      ["no", "Plats en sauce crème ou béchamel : carbonara, moussaka, blanquette"]
+    ], aLaPlace: "plats grillés, au four, vapeur ; soupes de légumes ; lentilles" },
+    { titre: "Fast-food et Deliveroo", articles: [
+      ["no", "Burgers bacon, cheese, raclette, smash ; tacos ; kebab-frites"],
+      ["no", "Indien : butter chicken, korma, tikka masala, paneer, cheese naan"],
+      ["no", "Sauces mayo, blanche, samouraï, fromagère, tartare ; crème d'ail en grande quantité"]
+    ], aLaPlace: "Bowl Koto Poulet (GAIA Gambetta), pho, daal, chicken tikka grillé, soupe de lentilles" },
+    { titre: "Sucré", articles: [
+      ["no", "Viennoiseries : croissants, pains au chocolat, brioches"],
+      ["no", "Pâtisseries à la crème ou au beurre, cheesecake, tiramisu"],
+      ["no", "Biscuits industriels (huile de palme), cookies, brownies"],
+      ["no", "Pâte à tartiner type Nutella"],
+      ["no", "Glaces à la crème, chantilly"],
+      ["warn", "Chocolat noir 70 % et plus : 2 carrés, ça passe"]
+    ], aLaPlace: "fruits, yaourt 0 % avec miel ou vanille, compote sans sucre ajouté" },
+    { titre: "Boissons", articles: [
+      ["no", "Alcool en excès : bière, cocktails, vin en quantité"],
+      ["no", "Sodas et jus sucrés en quantité"],
+      ["warn", "Un verre de vin de temps en temps"]
+    ], aLaPlace: "eau, eau pétillante, eau citronnée, café, thé" },
+    { titre: "Pièges qui ont l'air sains", articles: [
+      ["no", "Lait et crème de coco"],
+      ["no", "Granola et muesli croustillants (huile et sucre)"],
+      ["no", "Salades avec fromage, lardons, croûtons ou sauce César"],
+      ["no", "Bowls avec halloumi, burrata, beaucoup de feta ou crispy chicken"]
+    ], aLaPlace: "flocons d'avoine nature, salades à l'huile d'olive, bowls au poulet grillé" }
+  ];
+
+  var liste = document.getElementById("list");
+  var LIBELLES = { no: "✕ Éviter", warn: "! Parfois" };
+
+  CATEGORIES.forEach(function (cat) {
+    var bloc = document.createElement("section");
+
+    var h = document.createElement("h2");
+    h.textContent = cat.titre;
+    bloc.appendChild(h);
+
+    var ul = document.createElement("ul");
+    cat.articles.forEach(function (a) {
+      var li = document.createElement("li");
+      var tag = document.createElement("span");
+      tag.className = "tag " + a[0];
+      tag.textContent = LIBELLES[a[0]];
+      var txt = document.createElement("span");
+      txt.textContent = a[1];
+      li.appendChild(tag);
+      li.appendChild(txt);
+      ul.appendChild(li);
+    });
+    bloc.appendChild(ul);
+
+    var p = document.createElement("p");
+    p.className = "instead";
+    var b = document.createElement("b");
+    b.textContent = "À la place : ";
+    p.appendChild(b);
+    p.appendChild(document.createTextNode(cat.aLaPlace));
+    bloc.appendChild(p);
+
+    liste.appendChild(bloc);
+  });
+
+  function sansAccents(s) {
+    return s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  }
+
+  document.getElementById("q").addEventListener("input", function (e) {
+    var q = sansAccents(e.target.value.trim());
+    var visibles = 0;
+    document.querySelectorAll("#list section").forEach(function (bloc) {
+      var n = 0;
+      bloc.querySelectorAll("li").forEach(function (li) {
+        var ok = !q || sansAccents(li.textContent).indexOf(q) !== -1;
+        li.style.display = ok ? "" : "none";
+        if (ok) n++;
+      });
+      bloc.style.display = n ? "" : "none";
+      visibles += n;
+    });
+    document.getElementById("empty").style.display = visibles ? "none" : "block";
+  });
+</script>
+</body>
+</html>
